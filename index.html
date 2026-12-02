@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jiw Span Logistics - ระบบบริหารจัดการและติดตามพัสดุ</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Prompt', sans-serif; background-color: #f1f5f9; }
+        .timeline-line::before { content: ''; position: absolute; top: 0; bottom: 0; left: 15px; width: 2px; background: #cbd5e1; }
+        @media print {
+            body * { visibility: hidden; }
+            #print-area, #print-area * { visibility: visible; }
+            #print-area { position: absolute; left: 0; top: 0; width: 100%; background: white; padding: 20px; }
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased">
+
+    <!-- ==================== 1. หน้า LOGIN / สมัครสมาชิก / เช็กพัสดุด่วน ==================== -->
+    <div id="auth-screen" class="min-h-screen bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 flex flex-col justify-center items-center p-4">
+        <div class="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-2 bg-white rounded-2xl shadow-2xl overflow-hidden">
+            
+            <!-- ด้านซ้าย: ฟอร์มเข้าสู่ระบบ & สมัครสมาชิก -->
+            <div class="p-8 md:p-10 flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center gap-3 mb-6">
+                        <div class="bg-blue-900 text-white p-3 rounded-xl font-bold text-xl shadow-md">🚚</div>
+                        <div>
+                            <h1 class="text-xl font-bold text-slate-900 leading-tight">JIW SPAN LOGISTICS</h1>
+                            <p class="text-xs text-slate-500">ระบบบริหารจัดการและติดตามการขนส่งพัสดุ</p>
+                        </div>
+                    </div>
+
+                    <!-- แท็บสลับ เข้าสู่ระบบ / สมัครสมาชิก -->
+                    <div class="grid grid-cols-2 bg-slate-100 p-1 rounded-xl mb-6">
+                        <button type="button" id="tab-login-btn" onclick="switchAuthTab('login')" class="py-2 text-sm font-semibold rounded-lg bg-white text-blue-900 shadow-sm transition">
+                            เข้าสู่ระบบ
+                        </button>
+                        <button type="button" id="tab-register-btn" onclick="switchAuthTab('register')" class="py-2 text-sm font-semibold rounded-lg text-slate-500 hover:text-slate-800 transition">
+                            สมัครสมาชิกใหม่
+                        </button>
+                    </div>
+
+                    <!-- ฟอร์มเข้าสู่ระบบ -->
+                    <div id="login-tab-content">
+                        <form onsubmit="handleLogin(event)" class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1">ชื่อผู้ใช้งาน / เบอร์โทรศัพท์</label>
+                                <input type="text" id="login-username" required class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-800 focus:outline-none" placeholder="เช่น admin, customer หรือเบอร์โทร">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1">รหัสผ่าน (Password)</label>
+                                <input type="password" id="login-password" required class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-800 focus:outline-none" placeholder="รหัสผ่าน: 1234">
+                            </div>
+                            <button type="submit" class="w-full bg-blue-900 hover:bg-blue-800 text-white font-medium py-2.5 rounded-xl transition shadow-md">
+                                เข้าสู่ระบบ
+                            </button>
+                        </form>
+
+                        <!-- ปุ่มล็อกอินด่วน 5 บทบาท -->
+                        <div class="mt-6 pt-5 border-t border-slate-200">
+                            <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">คลิกเพื่อเข้าสู่ระบบด่วน (Demo 5 Roles - รหัส 1234)</p>
+                            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                                <button type="button" onclick="quickLogin('admin')" class="text-xs bg-slate-100 hover:bg-blue-100 text-slate-800 border border-slate-200 py-2 px-2 rounded-lg font-semibold transition">👑 ADMIN</button>
+                                <button type="button" onclick="quickLogin('manager')" class="text-xs bg-slate-100 hover:bg-blue-100 text-slate-800 border border-slate-200 py-2 px-2 rounded-lg font-semibold transition">📊 MANAGER</button>
+                                <button type="button" onclick="quickLogin('staff')" class="text-xs bg-slate-100 hover:bg-blue-100 text-slate-800 border border-slate-200 py-2 px-2 rounded-lg font-semibold transition">📦 STAFF</button>
+                                <button type="button" onclick="quickLogin('driver')" class="text-xs bg-slate-100 hover:bg-blue-100 text-slate-800 border border-slate-200 py-2 px-2 rounded-lg font-semibold transition">🚚 DRIVER</button>
+                                <button type="button" onclick="quickLogin('customer')" class="text-xs bg-slate-100 hover:bg-blue-100 text-slate-800 border border-slate-200 py-2 px-2 rounded-lg font-semibold transition col-span-2 sm:col-span-1">👤 CUSTOMER</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ฟอร์มสมัครสมาชิก (สไตล์ค่ายขนส่งดัง) -->
+                    <div id="register-tab-content" class="hidden">
+                        <form onsubmit="handleRegister(event)" class="space-y-3">
+                            <div class="grid grid-cols-2 gap-2">
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="reg-type" value="Personal" checked class="peer sr-only" onchange="toggleBusinessField(false)">
+                                    <div class="p-2 text-center border border-slate-200 rounded-xl peer-checked:border-blue-900 peer-checked:bg-blue-50 peer-checked:text-blue-900 text-xs font-semibold">👤 บุคคลทั่วไป</div>
+                                </label>
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="reg-type" value="Business" class="peer sr-only" onchange="toggleBusinessField(true)">
+                                    <div class="p-2 text-center border border-slate-200 rounded-xl peer-checked:border-blue-900 peer-checked:bg-blue-50 peer-checked:text-blue-900 text-xs font-semibold">🏪 ร้านค้าออนไลน์</div>
+                                </label>
+                            </div>
+
+                            <div id="business-volume-box" class="hidden">
+                                <select id="reg-volume" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs bg-slate-50">
+                                    <option value="1-10">ส่ง 1 - 10 ชิ้น / วัน (ร้านค้าเริ่มต้น)</option>
+                                    <option value="11-50">ส่ง 11 - 50 ชิ้น / วัน (รับส่วนลดค่าส่ง)</option>
+                                    <option value="50+">มากกว่า 50 ชิ้น / วัน (VIP รถเข้ารับฟรีถึงบ้าน)</option>
+                                </select>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                <input type="text" id="reg-name" required class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm" placeholder="ชื่อ-นามสกุล / ชื่อร้าน *">
+                                <input type="email" id="reg-email" required class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm" placeholder="อีเมล *">
+                            </div>
+
+                            <div class="flex gap-2">
+                                <input type="tel" id="reg-phone" required maxlength="10" class="flex-1 px-3 py-2 border border-slate-300 rounded-xl text-sm" placeholder="เบอร์มือถือ 10 หลัก (ใช้ล็อกอิน) *">
+                                <button type="button" id="btn-send-otp" onclick="sendMockOTP()" class="px-3 py-2 bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold rounded-xl whitespace-nowrap">ขอรหัส OTP</button>
+                            </div>
+
+                            <div id="otp-verify-box" class="hidden bg-blue-50 border border-blue-200 p-2.5 rounded-xl">
+                                <div class="flex justify-between items-center mb-1">
+                                    <span class="text-xs font-semibold text-blue-900">รหัสยืนยัน OTP 6 หลัก</span>
+                                    <span id="mock-otp-hint" class="text-xs font-mono bg-blue-900 text-white px-2 py-0.5 rounded">------</span>
+                                </div>
+                                <input type="text" id="reg-otp-input" maxlength="6" class="w-full px-3 py-1 bg-white border border-blue-300 rounded-lg text-center font-mono tracking-widest text-sm" placeholder="กรอกเลข 6 หลัก">
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-2">
+                                <input type="password" id="reg-pass" required minlength="4" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm" placeholder="ตั้งรหัสผ่าน *">
+                                <input type="password" id="reg-pass-confirm" required minlength="4" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm" placeholder="ยืนยันรหัสผ่าน *">
+                            </div>
+
+                            <label class="flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
+                                <input type="checkbox" required class="rounded text-blue-900">
+                                <span>ยอมรับเงื่อนไขการใช้บริการและนโยบายความเป็นส่วนตัว (PDPA)</span>
+                            </label>
+
+                            <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-xl transition shadow-md text-sm">
+                                สมัครสมาชิกและเข้าใช้งานทันที
+                            </button>
+                        </form>
+                    </div>
+                </div>
+                <p class="text-xs text-slate-400 mt-4">© 2026 Jiw Span Logistics System</p>
+            </div>
+
+            <!-- ด้านขวา: เช็กสถานะพัสดุด่วน -->
+            <div class="bg-slate-50 p-8 md:p-10 border-t lg:border-t-0 lg:border-l border-slate-200 flex flex-col justify-center">
+                <div class="bg-blue-900/10 text-blue-900 w-12 h-12 rounded-xl flex items-center justify-center mb-4 text-2xl">🔍</div>
+                <h3 class="text-xl font-bold text-slate-900 mb-2">เช็กสถานะพัสดุด่วน (ไม่ต้องล็อกอิน)</h3>
+                <p class="text-sm text-slate-600 mb-5">กรอกหมายเลขพัสดุ (Tracking Number) เพื่อตรวจสอบเส้นทางและเวลาจัดส่ง</p>
+                
+                <div class="flex gap-2 mb-3">
+                    <input type="text" id="public-track-input" value="TH20260001" class="flex-1 px-4 py-2.5 bg-white border border-slate-300 rounded-xl uppercase" placeholder="เช่น TH20260001">
+                    <button type="button" onclick="publicTrackSearch()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-xl font-medium transition">ค้นหา</button>
+                </div>
+
+                <div class="text-xs text-slate-500 mb-4">
+                    คลิกลองเลขพัสดุ: 
+                    <button type="button" onclick="document.getElementById('public-track-input').value='TH20260001';publicTrackSearch()" class="underline text-blue-700 mr-2 font-semibold">TH20260001</button>
+                    <button type="button" onclick="document.getElementById('public-track-input').value='TH20260003';publicTrackSearch()" class="underline text-blue-700 mr-2 font-semibold">TH20260003</button>
+                    <button type="button" onclick="document.getElementById('public-track-input').value='TH20260005';publicTrackSearch()" class="underline text-blue-700 font-semibold">TH20260005</button>
+                </div>
+
+                <div id="public-track-result" class="bg-white rounded-xl border border-slate-200 p-4 max-h-64 overflow-y-auto hidden"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 2. หน้าหลักของระบบ (DASHBOARD & 14 เมนู) ==================== -->
+    <div id="app-shell" class="hidden min-h-screen flex bg-slate-100">
+        
+        <!-- Sidebar -->
+        <aside id="sidebar" class="w-64 bg-slate-900 text-slate-300 flex-shrink-0 flex flex-col fixed lg:static inset-y-0 left-0 z-40 -translate-x-full lg:translate-x-0 transition-transform">
+            <div class="h-16 flex items-center justify-between px-5 bg-slate-950 border-b border-slate-800">
+                <span class="text-white font-bold text-sm tracking-wide">🚚 JIW SPAN LOGISTICS</span>
+                <button type="button" onclick="toggleSidebar()" class="lg:hidden text-slate-400 hover:text-white text-xl">✕</button>
+            </div>
+
+            <div class="p-3 flex-1 overflow-y-auto space-y-1" id="sidebar-menu"></div>
+
+            <div class="p-4 border-t border-slate-800 bg-slate-950/50">
+                <button type="button" onclick="logout()" class="w-full bg-rose-600/20 hover:bg-rose-600 text-rose-400 hover:text-white py-2 rounded-lg text-sm font-medium transition">
+                    🚪 ออกจากระบบ
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <div class="flex-1 flex flex-col min-w-0">
+            <header class="h-16 bg-white border-b border-slate-200 px-4 lg:px-8 flex items-center justify-between sticky top-0 z-30">
+                <div class="flex items-center gap-3">
+                    <button type="button" onclick="toggleSidebar()" class="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100 font-bold">☰</button>
+                    <h1 id="page-title" class="text-lg font-bold text-slate-800">Dashboard - ภาพรวมระบบ</h1>
+                </div>
+
+                <div class="flex items-center gap-3">
+                    <button type="button" onclick="toggleLanguage()" class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 hover:bg-slate-50">🌐 TH / EN</button>
+                    <div class="flex items-center gap-2.5 pl-3 border-l border-slate-200">
+                        <div class="w-9 h-9 rounded-full bg-blue-900 text-white flex items-center justify-center font-bold text-sm" id="user-avatar">A</div>
+                        <div class="hidden sm:block text-left">
+                            <p id="user-display-name" class="text-sm font-semibold text-slate-800 leading-none">Admin</p>
+                            <span id="user-role-badge" class="text-[11px] font-medium text-blue-700 bg-blue-50 px-2 py-0.5 rounded mt-1 inline-block">ADMIN</span>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <main id="main-content" class="flex-1 p-4 lg:p-8 overflow-y-auto"></main>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL ==================== -->
+    <div id="app-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+                <h3 id="modal-title" class="text-lg font-bold text-slate-800">หัวข้อ</h3>
+                <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold">✕</button>
+            </div>
+            <div id="modal-body" class="p-6 overflow-y-auto"></div>
+        </div>
+    </div>
+
+    <!-- ==================== JAVASCRIPT (ทำงานครบทุกปุ่ม 100%) ==================== -->
+    <script>
+        // 1. ข้อมูลตัวอย่างเริ่มต้น
+        const INITIAL_DATA = {
+            branches: [
+                { Branch_ID: 'BR01', Branch_Name: 'สาขาใหญ่ จตุจักร (กรุงเทพฯ)', Province: 'กรุงเทพมหานคร', Address: '99/1 ถ.พหลโยธิน กทม.', Phone: '02-111-1001' },
+                { Branch_ID: 'BR02', Branch_Name: 'สาขาเชียงใหม่ (ช้างเผือก)', Province: 'เชียงใหม่', Address: '120 ถ.ช้างเผือก เชียงใหม่', Phone: '053-222-2002' },
+                { Branch_ID: 'BR03', Branch_Name: 'สาขาขอนแก่น (มิตรภาพ)', Province: 'ขอนแก่น', Address: '456 ถ.มิตรภาพ ขอนแก่น', Phone: '043-333-3003' }
+            ],
+            customers: [
+                { Customer_ID: 'CUS001', Name: 'สมชาย วัฒนากูล', Phone: '081-100-0001', Email: 'somchai@example.com' },
+                { Customer_ID: 'CUS002', Name: 'วิภาดา รัตนโชติ', Phone: '081-100-0002', Email: 'wipada@example.com' },
+                { Customer_ID: 'CUS003', Name: 'กิตติพงษ์ เจริญสุข', Phone: '081-100-0003', Email: 'kittipong@example.com' },
+                { Customer_ID: 'CUS004', Name: 'นภาวรรณ ศรีสุวรรณ', Phone: '081-100-0004', Email: 'napawan@example.com' },
+                { Customer_ID: 'CUS005', Name: 'ธนากร มั่นคง', Phone: '081-100-0005', Email: 'thanakorn@example.com' },
+                { Customer_ID: 'CUS006', Name: 'ชลธิชา ใจดี', Phone: '081-100-0006', Email: 'chonticha@example.com' },
+                { Customer_ID: 'CUS007', Name: 'ปิยะพงษ์ แสงทอง', Phone: '081-100-0007', Email: 'piyapong@example.com' },
+                { Customer_ID: 'CUS008', Name: 'สุภาพร ดวงแก้ว', Phone: '081-100-0008', Email: 'supaporn@example.com' },
+                { Customer_ID: 'CUS009', Name: 'ณัฐวุฒิ พงศ์ไพบูลย์', Phone: '081-100-0009', Email: 'nattawut@example.com' },
+                { Customer_ID: 'CUS010', Name: 'กมลชนก ทองแท้', Phone: '081-100-0010', Email: 'kamonchanok@example.com' }
+            ],
+            employees: [
+                { Employee_ID: 'EMP001', Branch_ID: 'BR01', Name: 'อนันต์ ผู้ดูแลระบบ', Position: 'System Admin', Phone: '089-000-0001' },
+                { Employee_ID: 'EMP002', Branch_ID: 'BR01', Name: 'ปริญญา บริหารงาน', Position: 'Branch Manager', Phone: '089-000-0002' },
+                { Employee_ID: 'EMP003', Branch_ID: 'BR01', Name: 'สุดา รับพัสดุ', Position: 'Sorting Staff', Phone: '089-000-0003' },
+                { Employee_ID: 'EMP004', Branch_ID: 'BR02', Name: 'วรพล คัดแยกไว', Position: 'Sorting Staff', Phone: '089-000-0004' },
+                { Employee_ID: 'EMP005', Branch_ID: 'BR03', Name: 'จารุวรรณ คุมสาขา', Position: 'Branch Manager', Phone: '089-000-0005' }
+            ],
+            drivers: [
+                { Driver_ID: 'DRV001', Name: 'วิชัย ขับปลอดภัย', Phone: '082-200-0001', License_Number: 'ท.2-11001', Driver_Status: 'On Duty' },
+                { Driver_ID: 'DRV002', Name: 'สมศักดิ์ ส่งไว', Phone: '082-200-0002', License_Number: 'ท.2-11002', Driver_Status: 'Available' },
+                { Driver_ID: 'DRV003', Name: 'เอกชัย ชำนาญทาง', Phone: '082-200-0003', License_Number: 'ท.2-11003', Driver_Status: 'On Duty' },
+                { Driver_ID: 'DRV004', Name: 'มานะ ตรงเวลา', Phone: '082-200-0004', License_Number: 'ท.2-11004', Driver_Status: 'Available' },
+                { Driver_ID: 'DRV005', Name: 'ประเสริฐ เดินทางไกล', Phone: '082-200-0005', License_Number: 'ท.3-11005', Driver_Status: 'Off Duty' }
+            ],
+            vehicles: [
+                { Vehicle_ID: 'VEH001', License_Plate: '1ฒก-1001 กทม', Vehicle_Type: 'รถกระบะตู้ทึบ', Brand: 'Toyota Revo', Capacity: 1000, Vehicle_Status: 'In Use' },
+                { Vehicle_ID: 'VEH002', License_Plate: '2ฒข-2002 กทม', Vehicle_Type: 'รถกระบะตู้ทึบ', Brand: 'Isuzu D-Max', Capacity: 1000, Vehicle_Status: 'Available' },
+                { Vehicle_ID: 'VEH003', License_Plate: '70-3003 ชม', Vehicle_Type: 'รถบรรทุก 6 ล้อ', Brand: 'Hino 300', Capacity: 4500, Vehicle_Status: 'In Use' },
+                { Vehicle_ID: 'VEH004', License_Plate: '70-4004 ขก', Vehicle_Type: 'รถตู้ขนส่ง', Brand: 'Toyota Commuter', Capacity: 1200, Vehicle_Status: 'Available' },
+                { Vehicle_ID: 'VEH005', License_Plate: '3ฒค-5005 กทม', Vehicle_Type: 'รถกระบะตู้ทึบ', Brand: 'Mitsubishi Triton', Capacity: 1000, Vehicle_Status: 'Maintenance' }
+            ],
+            users: [
+                { User_ID: 'USR001', Username: 'admin', Password_Hash: '1234', Role: 'ADMIN', Ref_ID: 'EMP001', Full_Name: 'อนันต์ (ผู้ดูแลระบบ)' },
+                { User_ID: 'USR002', Username: 'manager', Password_Hash: '1234', Role: 'MANAGER', Ref_ID: 'EMP002', Full_Name: 'ปริญญา (ผู้จัดการสาขา)' },
+                { User_ID: 'USR003', Username: 'staff', Password_Hash: '1234', Role: 'STAFF', Ref_ID: 'EMP003', Full_Name: 'สุดา (เจ้าหน้าที่คัดแยก)' },
+                { User_ID: 'USR004', Username: 'driver', Password_Hash: '1234', Role: 'DRIVER', Ref_ID: 'DRV001', Full_Name: 'วิชัย (พนักงานขับรถ)' },
+                { User_ID: 'USR005', Username: 'customer', Password_Hash: '1234', Role: 'CUSTOMER', Ref_ID: 'CUS001', Full_Name: 'สมชาย (ลูกค้าสมาชิก)' }
+            ],
+            parcels: [
+                { Tracking_Number: 'TH20260001', Customer_ID: 'CUS001', Origin_Branch_ID: 'BR01', Destination_Branch_ID: 'BR02', Receiver_Name: 'นภาวรรณ ศรีสุวรรณ', Receiver_Phone: '081-100-0004', Receiver_Address: '88/5 ต.สุเทพ เชียงใหม่', Weight: 2.5, Shipping_Cost: 65, Current_Status: 'Delivered', Created_At: '2026-11-28' },
+                { Tracking_Number: 'TH20260002', Customer_ID: 'CUS001', Origin_Branch_ID: 'BR01', Destination_Branch_ID: 'BR03', Receiver_Name: 'ธนากร มั่นคง', Receiver_Phone: '081-100-0005', Receiver_Address: '12/9 ถ.หน้าเมือง ขอนแก่น', Weight: 5.0, Shipping_Cost: 110, Current_Status: 'Out for Delivery', Created_At: '2026-12-01' },
+                { Tracking_Number: 'TH20260003', Customer_ID: 'CUS002', Origin_Branch_ID: 'BR02', Destination_Branch_ID: 'BR01', Receiver_Name: 'สมชาย วัฒนากูล', Receiver_Phone: '081-100-0001', Receiver_Address: '55 ซ.ลาดพร้าว 15 กทม.', Weight: 1.2, Shipping_Cost: 45, Current_Status: 'In Transit', Created_At: '2026-12-01' },
+                { Tracking_Number: 'TH20260004', Customer_ID: 'CUS003', Origin_Branch_ID: 'BR01', Destination_Branch_ID: 'BR02', Receiver_Name: 'ปิยะพงษ์ แสงทอง', Receiver_Phone: '081-100-0007', Receiver_Address: '201 ถ.นิมมาน เชียงใหม่', Weight: 3.0, Shipping_Cost: 75, Current_Status: 'Delivered', Created_At: '2026-11-29' },
+                { Tracking_Number: 'TH20260005', Customer_ID: 'CUS004', Origin_Branch_ID: 'BR03', Destination_Branch_ID: 'BR01', Receiver_Name: 'ชลธิชา ใจดี', Receiver_Phone: '081-100-0006', Receiver_Address: '77 ถ.พหลโยธิน กทม.', Weight: 4.2, Shipping_Cost: 95, Current_Status: 'Delivery Failed', Created_At: '2026-11-30' },
+                { Tracking_Number: 'TH20260006', Customer_ID: 'CUS005', Origin_Branch_ID: 'BR01', Destination_Branch_ID: 'BR01', Receiver_Name: 'กมลชนก ทองแท้', Receiver_Phone: '081-100-0010', Receiver_Address: '19/2 บางซื่อ กทม.', Weight: 0.8, Shipping_Cost: 35, Current_Status: 'Delivered', Created_At: '2026-11-30' },
+                { Tracking_Number: 'TH20260007', Customer_ID: 'CUS006', Origin_Branch_ID: 'BR02', Destination_Branch_ID: 'BR03', Receiver_Name: 'ณัฐวุฒิ พงศ์ไพบูลย์', Receiver_Phone: '081-100-0009', Receiver_Address: '333 ต.ศิลา ขอนแก่น', Weight: 8.5, Shipping_Cost: 165, Current_Status: 'In Transit', Created_At: '2026-12-01' },
+                { Tracking_Number: 'TH20260008', Customer_ID: 'CUS007', Origin_Branch_ID: 'BR01', Destination_Branch_ID: 'BR02', Receiver_Name: 'สุภาพร ดวงแก้ว', Receiver_Phone: '081-100-0008', Receiver_Address: '90 ต.แม่เหียะ เชียงใหม่', Weight: 1.5, Shipping_Cost: 50, Current_Status: 'Sorting', Created_At: '2026-12-02' },
+                { Tracking_Number: 'TH20260009', Customer_ID: 'CUS008', Origin_Branch_ID: 'BR03', Destination_Branch_ID: 'BR02', Receiver_Name: 'วิภาดา รัตนโชติ', Receiver_Phone: '081-100-0002', Receiver_Address: '14 ถ.ห้วยแก้ว เชียงใหม่', Weight: 2.0, Shipping_Cost: 55, Current_Status: 'Parcel Received', Created_At: '2026-12-02' },
+                { Tracking_Number: 'TH20260010', Customer_ID: 'CUS009', Origin_Branch_ID: 'BR01', Destination_Branch_ID: 'BR03', Receiver_Name: 'กิตติพงษ์ เจริญสุข', Receiver_Phone: '081-100-0003', Receiver_Address: '88 ขอนแก่น', Weight: 6.0, Shipping_Cost: 125, Current_Status: 'Arrived at Branch', Created_At: '2026-12-01' }
+            ],
+            routes: [
+                { Route_ID: 'RT-01', Driver_ID: 'DRV001', Vehicle_ID: 'VEH001', Branch_ID: 'BR01', Route_Date: '2026-12-02', Route_Status: 'In Progress', Parcels: ['TH20260002', 'TH20260008'] },
+                { Route_ID: 'RT-02', Driver_ID: 'DRV003', Vehicle_ID: 'VEH003', Branch_ID: 'BR02', Route_Date: '2026-12-02', Route_Status: 'In Progress', Parcels: ['TH20260003', 'TH20260007'] },
+                { Route_ID: 'RT-03', Driver_ID: 'DRV002', Vehicle_ID: 'VEH002', Branch_ID: 'BR01', Route_Date: '2026-12-01', Route_Status: 'Completed', Parcels: ['TH20260001', 'TH20260006'] }
+            ],
+            trackingEvents: [
+                { Tracking_Number: 'TH20260001', Event_No: 1, Status: 'Parcel Received', Location: 'สาขาใหญ่ จตุจักร', Note: 'รับพัสดุเข้าระบบ', Event_Time: '2026-11-28 09:15' },
+                { Tracking_Number: 'TH20260001', Event_No: 2, Status: 'In Transit', Location: 'ศูนย์คัดแยกสายเหนือ', Note: 'กำลังส่งไปเชียงใหม่', Event_Time: '2026-11-28 21:00' },
+                { Tracking_Number: 'TH20260001', Event_No: 3, Status: 'Delivered', Location: 'ปลายทาง ต.สุเทพ', Note: 'ผู้รับเซ็นรับเรียบร้อย', Event_Time: '2026-11-29 13:20' },
+                { Tracking_Number: 'TH20260003', Event_No: 1, Status: 'Parcel Received', Location: 'สาขาเชียงใหม่', Note: 'รับพัสดุเข้าระบบ', Event_Time: '2026-12-01 11:20' },
+                { Tracking_Number: 'TH20260003', Event_No: 2, Status: 'In Transit', Location: 'จ.นครสวรรค์', Note: 'กำลังมุ่งหน้าเข้า กทม.', Event_Time: '2026-12-02 04:15' },
+                { Tracking_Number: 'TH20260005', Event_No: 1, Status: 'Parcel Received', Location: 'สาขาขอนแก่น', Note: 'รับพัสดุเข้าระบบ', Event_Time: '2026-11-30 13:00' },
+                { Tracking_Number: 'TH20260005', Event_No: 2, Status: 'Delivery Failed', Location: 'เขตจตุจักร กทม.', Note: 'ติดต่อผู้รับไม่ได้', Event_Time: '2026-12-01 16:45' }
+            ]
+        };
+
+        const STORAGE_KEY = 'JIWSPAN_DB_FIXED_V2';
+        let db = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (!db) {
+            INITIAL_DATA.parcels.forEach(p => {
+                if (!INITIAL_DATA.trackingEvents.some(e => e.Tracking_Number === p.Tracking_Number)) {
+                    INITIAL_DATA.trackingEvents.push({
+                        Tracking_Number: p.Tracking_Number, Event_No: 1, Status: p.Current_Status,
+                        Location: p.Origin_Branch_ID, Note: 'รับพัสดุเข้าระบบ', Event_Time: p.Created_At + ' 09:00'
+                    });
+                }
+            });
+            db = INITIAL_DATA;
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+        }
+
+        function saveDB() { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); }
+
+        let currentUser = null;
+        let currentPage = 'dashboard';
+        let currentLang = 'TH';
+        let generatedOTP = null;
+
+        const ALL_MENUS = [
+            { id: 'dashboard', icon: '📊', th: 'Dashboard - ภาพรวมระบบ', en: 'Dashboard Overview', roles: ['ADMIN', 'MANAGER', 'STAFF', 'DRIVER', 'CUSTOMER'] },
+            { id: 'customers', icon: '👥', th: 'Customer - จัดการลูกค้า', en: 'Customer Management', roles: ['ADMIN', 'MANAGER', 'STAFF'] },
+            { id: 'parcels', icon: '📦', th: 'Parcel - จัดการพัสดุ', en: 'Parcel Management', roles: ['ADMIN', 'MANAGER', 'STAFF', 'CUSTOMER'] },
+            { id: 'tracking', icon: '🔍', th: 'Tracking - ติดตามพัสดุ', en: 'Parcel Tracking', roles: ['ADMIN', 'MANAGER', 'STAFF', 'DRIVER', 'CUSTOMER'] },
+            { id: 'employees', icon: '👔', th: 'Employee - พนักงาน', en: 'Employee Management', roles: ['ADMIN'] },
+            { id: 'drivers', icon: '🧑‍✈️', th: 'Driver - พนักงานขับรถ', en: 'Driver Management', roles: ['ADMIN', 'MANAGER'] },
+            { id: 'vehicles', icon: '🚚', th: 'Vehicle - รถขนส่ง', en: 'Vehicle Management', roles: ['ADMIN', 'MANAGER'] },
+            { id: 'branches', icon: '🏢', th: 'Branch - จัดการสาขา', en: 'Branch Management', roles: ['ADMIN'] },
+            { id: 'deliveries', icon: '📋', th: 'Delivery - งานจัดส่ง', en: 'Delivery Management', roles: ['ADMIN', 'MANAGER', 'DRIVER'] },
+            { id: 'routes', icon: '🗺️', th: 'Routes - เส้นทางขนส่ง', en: 'Delivery Routes', roles: ['ADMIN', 'MANAGER', 'DRIVER'] },
+            { id: 'history', icon: '🕒', th: 'History - ประวัติติดตาม', en: 'Tracking History', roles: ['ADMIN', 'MANAGER', 'STAFF'] },
+            { id: 'reports', icon: '📈', th: 'Reports - รายงานและสถิติ', en: 'Reports & Analytics', roles: ['ADMIN', 'MANAGER'] },
+            { id: 'users', icon: '🔐', th: 'Users - บัญชีผู้ใช้งาน', en: 'User Management', roles: ['ADMIN'] },
+            { id: 'settings', icon: '⚙️', th: 'Settings - ตั้งค่าระบบ', en: 'System Settings', roles: ['ADMIN', 'MANAGER', 'STAFF', 'DRIVER', 'CUSTOMER'] }
+        ];
+
+        const STATUS_BADGES = {
+            'Parcel Received': 'bg-slate-200 text-slate-800',
+            'Sorting': 'bg-indigo-100 text-indigo-800',
+            'In Transit': 'bg-blue-100 text-blue-800',
+            'Arrived at Branch': 'bg-cyan-100 text-cyan-800',
+            'Out for Delivery': 'bg-amber-100 text-amber-800',
+            'Delivered': 'bg-emerald-100 text-emerald-800',
+            'Delivery Failed': 'bg-rose-100 text-rose-800',
+            'Returned': 'bg-purple-100 text-purple-800'
+        };
+
+        // ==================== AUTH & REGISTER ====================
+        function switchAuthTab(tab) {
+            document.getElementById('login-tab-content').classList.toggle('hidden', tab !== 'login');
+            document.getElementById('register-tab-content').classList.toggle('hidden', tab !== 'register');
+            document.getElementById('tab-login-btn').className = tab === 'login' ? 'py-2 text-sm font-semibold rounded-lg bg-white text-blue-900 shadow-sm' : 'py-2 text-sm font-semibold rounded-lg text-slate-500';
+            document.getElementById('tab-register-btn').className = tab === 'register' ? 'py-2 text-sm font-semibold rounded-lg bg-white text-blue-900 shadow-sm' : 'py-2 text-sm font-semibold rounded-lg text-slate-500';
+        }
+
+        function toggleBusinessField(show) {
+            document.getElementById('business-volume-box').classList.toggle('hidden', !show);
+        }
+
+        function sendMockOTP() {
+            const phone = document.getElementById('reg-phone').value.trim();
+            if (!/^0[0-9]{9}$/.test(phone)) return alert('กรุณากรอกเบอร์มือถือ 10 หลักให้ถูกต้อง (ขึ้นต้นด้วย 0)');
+            if (db.users.some(u => u.Username === phone)) return alert('เบอร์โทรศัพท์นี้ถูกสมัครสมาชิกแล้ว');
+            generatedOTP = String(Math.floor(100000 + Math.random() * 900000));
+            document.getElementById('otp-verify-box').classList.remove('hidden');
+            document.getElementById('mock-otp-hint').innerText = 'OTP: ' + generatedOTP;
+            document.getElementById('reg-otp-input').value = generatedOTP;
+            alert('ส่งรหัส OTP ไปยังเบอร์ ' + phone + ' แล้ว (รหัสของคุณคือ ' + generatedOTP + ')');
+        }
+
+        function handleRegister(e) {
+            e.preventDefault();
+            const name = document.getElementById('reg-name').value.trim();
+            const email = document.getElementById('reg-email').value.trim();
+            const phone = document.getElementById('reg-phone').value.trim();
+            const otp = document.getElementById('reg-otp-input').value.trim();
+            const pass = document.getElementById('reg-pass').value;
+            const pass2 = document.getElementById('reg-pass-confirm').value;
+            const type = document.querySelector('input[name="reg-type"]:checked').value;
+
+            if (!generatedOTP || otp !== generatedOTP) return alert('กรุณากดขอรหัส OTP และกรอกรหัส 6 หลักให้ถูกต้อง');
+            if (pass !== pass2) return alert('รหัสผ่านทั้ง 2 ช่องไม่ตรงกัน');
+
+            const newCusId = 'CUS' + String(db.customers.length + 1).padStart(3, '0');
+            db.customers.push({ Customer_ID: newCusId, Name: type === 'Business' ? name + ' [ร้านค้า]' : name, Phone: phone, Email: email });
+            db.users.push({ User_ID: 'USR' + (db.users.length + 1), Username: phone, Password_Hash: pass, Role: 'CUSTOMER', Ref_ID: newCusId, Full_Name: name });
+            saveDB();
+            alert('สมัครสมาชิกสำเร็จ! รหัสลูกค้าของคุณคือ ' + newCusId);
+            loginUser(phone, pass);
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            loginUser(document.getElementById('login-username').value.trim(), document.getElementById('login-password').value.trim());
+        }
+
+        function quickLogin(username) {
+            loginUser(username, '1234');
+        }
+
+        function loginUser(username, password) {
+            const user = db.users.find(x => x.Username.toLowerCase() === username.toLowerCase() && x.Password_Hash === password);
+            if (!user) return alert('ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง (รหัสทดลองคือ 1234)');
+            currentUser = user;
+            document.getElementById('auth-screen').classList.add('hidden');
+            document.getElementById('app-shell').classList.remove('hidden');
+            document.getElementById('user-display-name').innerText = user.Full_Name;
+            document.getElementById('user-role-badge').innerText = user.Role;
+            document.getElementById('user-avatar').innerText = user.Role.charAt(0);
+            navigateTo('dashboard');
+        }
+
+        function logout() {
+            currentUser = null;
+            document.getElementById('app-shell').classList.add('hidden');
+            document.getElementById('auth-screen').classList.remove('hidden');
+        }
+
+        function toggleSidebar() { document.getElementById('sidebar').classList.toggle('-translate-x-full'); }
+        function toggleLanguage() { currentLang = currentLang === 'TH' ? 'EN' : 'TH'; navigateTo(currentPage); }
+
+        function publicTrackSearch() {
+            const trackNo = document.getElementById('public-track-input').value.trim().toUpperCase();
+            const box = document.getElementById('public-track-result');
+            const p = db.parcels.find(x => x.Tracking_Number === trackNo);
+            box.classList.remove('hidden');
+            if (!p) { box.innerHTML = `<p class="text-sm text-rose-600 text-center py-3">ไม่พบหมายเลขพัสดุ "${trackNo}"</p>`; return; }
+            const events = db.trackingEvents.filter(e => e.Tracking_Number === trackNo).sort((a,b) => b.Event_No - a.Event_No);
+            box.innerHTML = `
+                <div class="border-b pb-2 mb-2 flex justify-between items-center">
+                    <span class="font-bold text-blue-900">${p.Tracking_Number}</span>
+                    <span class="text-xs px-2 py-0.5 rounded-full font-semibold ${STATUS_BADGES[p.Current_Status]}">${p.Current_Status}</span>
+                </div>
+                <p class="text-xs text-slate-600 mb-3">ผู้รับ: <strong>${p.Receiver_Name}</strong> (${p.Origin_Branch_ID} → ${p.Destination_Branch_ID})</p>
+                <div class="space-y-2">
+                    ${events.map((ev, i) => `
+                        <div class="text-xs border-l-2 ${i===0?'border-emerald-500':'border-slate-300'} pl-2.5">
+                            <p class="font-bold">${ev.Status} <span class="font-normal text-slate-400">(${ev.Event_Time})</span></p>
+                            <p class="text-slate-600">${ev.Location} - ${ev.Note}</p>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        // ==================== NAVIGATION & VIEWS ====================
+        function renderSidebar() {
+            const allowed = ALL_MENUS.filter(m => m.roles.includes(currentUser.Role));
+            document.getElementById('sidebar-menu').innerHTML = allowed.map(m => `
+                <button type="button" onclick="navigateTo('${m.id}')" class="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium transition ${m.id === currentPage ? 'bg-blue-900 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white'}">
+                    <span>${m.icon}</span><span class="truncate">${currentLang === 'TH' ? m.th : m.en}</span>
+                </button>
+            `).join('');
+        }
+
+        function navigateTo(pageId) {
+            currentPage = pageId;
+            const menu = ALL_MENUS.find(m => m.id === pageId);
+            document.getElementById('page-title').innerText = currentLang === 'TH' ? menu.th : menu.en;
+            renderSidebar();
+            const main = document.getElementById('main-content');
+            const views = {
+                dashboard: renderDashboard, customers: renderCustomers, parcels: renderParcels,
+                tracking: renderTrackingPage, employees: renderEmployees, drivers: renderDrivers,
+                vehicles: renderVehicles, branches: renderBranches, deliveries: renderDeliveries,
+                routes: renderDeliveries, history: renderHistory, reports: renderReports,
+                users: renderUsers, settings: renderSettings
+            };
+            views[pageId](main);
+        }
+
+        function renderDashboard(container) {
+            let list = currentUser.Role === 'CUSTOMER' ? db.parcels.filter(p => p.Customer_ID === currentUser.Ref_ID) : db.parcels;
+            const delivered = list.filter(p => p.Current_Status === 'Delivered').length;
+            const inTransit = list.filter(p => ['In Transit', 'Out for Delivery', 'Arrived at Branch'].includes(p.Current_Status)).length;
+            const pending = list.filter(p => ['Parcel Received', 'Sorting'].includes(p.Current_Status)).length;
+            const failed = list.filter(p => ['Delivery Failed', 'Returned'].includes(p.Current_Status)).length;
+
+            const cards = [
+                { label: 'พัสดุทั้งหมด (Total)', val: list.length, icon: '📦' },
+                { label: 'จัดส่งสำเร็จ (Delivered)', val: delivered, icon: '✅' },
+                { label: 'กำลังขนส่ง (In Transit)', val: inTransit, icon: '🚚' },
+                { label: 'รอจัดส่ง (Pending)', val: pending, icon: '⏳' },
+                { label: 'ไม่สำเร็จ (Failed)', val: failed, icon: '⚠️' },
+                { label: 'ลูกค้าทั้งหมด (Customers)', val: db.customers.length, icon: '👥' },
+                { label: 'คนขับรถ (Drivers)', val: db.drivers.length, icon: '🧑‍✈️' },
+                { label: 'รถพร้อมใช้งาน (Vehicles)', val: db.vehicles.filter(v => v.Vehicle_Status === 'Available').length, icon: '🚐' }
+            ];
+
+            container.innerHTML = `
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                    ${cards.map(c => `
+                        <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 flex items-center justify-between">
+                            <div><p class="text-xs text-slate-500">${c.label}</p><h3 class="text-2xl font-bold text-slate-900 mt-1">${c.val}</h3></div>
+                            <div class="text-2xl bg-slate-100 p-3 rounded-xl">${c.icon}</div>
+                        </div>
+                    `).join('')}
+                </div>
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200"><h4 class="font-bold mb-3">จำนวนพัสดุรายวัน</h4><canvas id="chart-daily" height="140"></canvas></div>
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200"><h4 class="font-bold mb-3">สถิติพัสดุแยกตามสาขา</h4><canvas id="chart-branch" height="140"></canvas></div>
+                </div>
+            `;
+
+            if (typeof Chart !== 'undefined') {
+                new Chart(document.getElementById('chart-daily'), {
+                    type: 'line',
+                    data: { labels: ['28 พ.ย.', '29 พ.ย.', '30 พ.ย.', '1 ธ.ค.', '2 ธ.ค.'], datasets: [{ label: 'พัสดุ (ชิ้น)', data: [12, 19, 15, 22, 28], borderColor: '#1e3a8a', fill: true, backgroundColor: 'rgba(30,58,138,0.1)' }] }
+                });
+                new Chart(document.getElementById('chart-branch'), {
+                    type: 'bar',
+                    data: { labels: db.branches.map(b => b.Branch_Name), datasets: [{ label: 'พัสดุขาออก', data: db.branches.map(b => db.parcels.filter(p => p.Origin_Branch_ID === b.Branch_ID).length), backgroundColor: '#2563eb' }] }
+                });
+            }
+        }
+
+        function renderCustomers(container, search = '') {
+            const filtered = db.customers.filter(c => c.Name.toLowerCase().includes(search.toLowerCase()) || c.Phone.includes(search) || c.Customer_ID.toLowerCase().includes(search.toLowerCase()));
+            container.innerHTML = `
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+                    <div class="flex flex-wrap justify-between gap-3 mb-4">
+                        <input type="text" value="${search}" onkeyup="renderCustomers(document.getElementById('main-content'), this.value)" placeholder="ค้นหาลูกค้า..." class="px-4 py-2 border rounded-xl text-sm w-72">
+                        <button type="button" onclick="openCustomerModal()" class="bg-blue-900 text-white px-4 py-2 rounded-xl text-sm font-medium">+ เพิ่มลูกค้าใหม่</button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm text-left">
+                            <thead class="bg-slate-50 border-b"><tr><th class="p-3">รหัส</th><th class="p-3">ชื่อ-นามสกุล</th><th class="p-3">เบอร์โทร</th><th class="p-3">อีเมล</th><th class="p-3 text-right">จัดการ</th></tr></thead>
+                            <tbody class="divide-y">
+                                ${filtered.map(c => `
+                                    <tr>
+                                        <td class="p-3 font-bold text-blue-900">${c.Customer_ID}</td><td class="p-3">${c.Name}</td><td class="p-3">${c.Phone}</td><td class="p-3">${c.Email}</td>
+                                        <td class="p-3 text-right space-x-2">
+                                            <button type="button" onclick="openCustomerModal('${c.Customer_ID}')" class="text-amber-600 underline">แก้ไข</button>
+                                            <button type="button" onclick="deleteCustomer('${c.Customer_ID}')" class="text-rose-600 underline">ลบ</button>
+                                        </td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+        }
+
+        function openCustomerModal(id = null) {
+            const c = id ? db.customers.find(x => x.Customer_ID === id) : { Customer_ID: 'CUS' + String(db.customers.length + 1).padStart(3, '0'), Name: '', Phone: '', Email: '' };
+            openModal(id ? 'แก้ไขข้อมูลลูกค้า' : 'เพิ่มลูกค้าใหม่', `
+                <form onsubmit="saveCustomer(event, '${id || ''}')" class="space-y-3">
+                    <input type="text" id="c-id" value="${c.Customer_ID}" ${id?'readonly':''} required class="w-full px-3 py-2 border rounded-lg bg-slate-50">
+                    <input type="text" id="c-name" value="${c.Name}" placeholder="ชื่อ-นามสกุล" required class="w-full px-3 py-2 border rounded-lg">
+                    <input type="text" id="c-phone" value="${c.Phone}" placeholder="เบอร์โทร" required class="w-full px-3 py-2 border rounded-lg">
+                    <input type="email" id="c-email" value="${c.Email}" placeholder="อีเมล" required class="w-full px-3 py-2 border rounded-lg">
+                    <button type="submit" class="w-full bg-blue-900 text-white py-2.5 rounded-xl font-medium">บันทึกข้อมูล</button>
+                </form>
+            `);
+        }
+
+        function saveCustomer(e, oldId) {
+            e.preventDefault();
+            const obj = { Customer_ID: document.getElementById('c-id').value, Name: document.getElementById('c-name').value, Phone: document.getElementById('c-phone').value, Email: document.getElementById('c-email').value };
+            if (oldId) db.customers[db.customers.findIndex(x => x.Customer_ID === oldId)] = obj;
+            else db.customers.push(obj);
+            saveDB(); closeModal(); renderCustomers(document.getElementById('main-content'));
+        }
+
+        function deleteCustomer(id) {
+            if (!confirm('ยืนยันการลบลูกค้า ' + id + ' ?')) return;
+            db.customers = db.customers.filter(x => x.Customer_ID !== id);
+            saveDB(); renderCustomers(document.getElementById('main-content'));
+        }
+
+        function renderParcels(container, search = '') {
+            let list = currentUser.Role === 'CUSTOMER' ? db.parcels.filter(p => p.Customer_ID === currentUser.Ref_ID) : db.parcels;
+            if (search) list = list.filter(p => p.Tracking_Number.toLowerCase().includes(search.toLowerCase()) || p.Receiver_Name.toLowerCase().includes(search.toLowerCase()));
+            container.innerHTML = `
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+                    <div class="flex flex-wrap justify-between gap-3 mb-4">
+                        <input type="text" value="${search}" onkeyup="renderParcels(document.getElementById('main-content'), this.value)" placeholder="ค้นหา Tracking / ผู้รับ..." class="px-4 py-2 border rounded-xl text-sm w-72">
+                        <button type="button" onclick="openParcelModal()" class="bg-blue-900 text-white px-4 py-2 rounded-xl text-sm font-medium">+ สร้างรายการส่งพัสดุ</button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm text-left">
+                            <thead class="bg-slate-50 border-b"><tr><th class="p-3">Tracking No.</th><th class="p-3">ผู้รับ</th><th class="p-3">เส้นทาง</th><th class="p-3">น้ำหนัก/ค่าส่ง</th><th class="p-3">สถานะ</th><th class="p-3 text-right">จัดการ</th></tr></thead>
+                            <tbody class="divide-y">
+                                ${list.map(p => `
+                                    <tr>
+                                        <td class="p-3 font-bold text-blue-900">${p.Tracking_Number}</td>
+                                        <td class="p-3">${p.Receiver_Name}<br><span class="text-xs text-slate-400">${p.Receiver_Phone}</span></td>
+                                        <td class="p-3">${p.Origin_Branch_ID} → ${p.Destination_Branch_ID}</td>
+                                        <td class="p-3">${p.Weight} กก. / ฿${p.Shipping_Cost}</td>
+                                        <td class="p-3"><span class="px-2.5 py-1 rounded-full text-xs font-semibold ${STATUS_BADGES[p.Current_Status]}">${p.Current_Status}</span></td>
+                                        <td class="p-3 text-right space-x-1">
+                                            ${currentUser.Role !== 'CUSTOMER' ? `<button type="button" onclick="openUpdateStatusModal('${p.Tracking_Number}')" class="text-xs bg-amber-100 text-amber-800 px-2 py-1 rounded font-medium">อัปเดตสถานะ</button>` : ''}
+                                            <button type="button" onclick="printReceipt('${p.Tracking_Number}')" class="text-xs bg-slate-100 text-slate-700 px-2 py-1 rounded">ใบรับพัสดุ</button>
+                                        </td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+        }
+
+        function openParcelModal() {
+            const autoTrack = 'TH2026' + String(db.parcels.length + 1).padStart(4, '0');
+            openModal('สร้างรายการส่งพัสดุใหม่', `
+                <form onsubmit="saveNewParcel(event)" class="space-y-3">
+                    <div class="grid grid-cols-2 gap-3">
+                        <div><label class="text-xs font-semibold">Tracking Number</label><input type="text" id="p-track" value="${autoTrack}" readonly class="w-full px-3 py-2 border rounded-lg bg-slate-100 font-bold"></div>
+                        <div><label class="text-xs font-semibold">ผู้ส่ง</label><select id="p-cus" class="w-full px-3 py-2 border rounded-lg">${db.customers.map(c => `<option value="${c.Customer_ID}">${c.Name}</option>`).join('')}</select></div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div><label class="text-xs font-semibold">สาขาต้นทาง</label><select id="p-orig" class="w-full px-3 py-2 border rounded-lg">${db.branches.map(b => `<option value="${b.Branch_ID}">${b.Branch_Name}</option>`).join('')}</select></div>
+                        <div><label class="text-xs font-semibold">สาขาปลายทาง</label><select id="p-dest" class="w-full px-3 py-2 border rounded-lg">${db.branches.map(b => `<option value="${b.Branch_ID}">${b.Branch_Name}</option>`).join('')}</select></div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <input type="text" id="p-rname" placeholder="ชื่อผู้รับ *" required class="w-full px-3 py-2 border rounded-lg">
+                        <input type="text" id="p-rphone" placeholder="เบอร์โทรผู้รับ *" required class="w-full px-3 py-2 border rounded-lg">
+                    </div>
+                    <input type="text" id="p-raddr" placeholder="ที่อยู่จัดส่ง *" required class="w-full px-3 py-2 border rounded-lg">
+                    <div class="grid grid-cols-2 gap-3">
+                        <div><label class="text-xs font-semibold">น้ำหนัก (กก.)</label><input type="number" step="0.1" value="1.0" id="p-weight" oninput="document.getElementById('p-cost').value = Math.ceil(30 + (this.value * 15))" class="w-full px-3 py-2 border rounded-lg"></div>
+                        <div><label class="text-xs font-semibold">ค่าจัดส่ง (บาท)</label><input type="number" id="p-cost" value="45" readonly class="w-full px-3 py-2 border rounded-lg bg-emerald-50 font-bold"></div>
+                    </div>
+                    <button type="submit" class="w-full bg-blue-900 text-white py-2.5 rounded-xl font-medium">บันทึกพัสดุ</button>
+                </form>
+            `);
+        }
+
+        function saveNewParcel(e) {
+            e.preventDefault();
+            const trackNo = document.getElementById('p-track').value;
+            const origId = document.getElementById('p-orig').value;
+            db.parcels.unshift({
+                Tracking_Number: trackNo, Customer_ID: document.getElementById('p-cus').value,
+                Origin_Branch_ID: origId, Destination_Branch_ID: document.getElementById('p-dest').value,
+                Receiver_Name: document.getElementById('p-rname').value, Receiver_Phone: document.getElementById('p-rphone').value,
+                Receiver_Address: document.getElementById('p-raddr').value, Weight: parseFloat(document.getElementById('p-weight').value),
+                Shipping_Cost: parseFloat(document.getElementById('p-cost').value), Current_Status: 'Parcel Received',
+                Created_At: new Date().toISOString().split('T')[0]
+            });
+            db.trackingEvents.push({ Tracking_Number: trackNo, Event_No: 1, Status: 'Parcel Received', Location: origId, Note: 'รับพัสดุเข้าระบบเรียบร้อย', Event_Time: new Date().toISOString().slice(0, 16).replace('T', ' ') });
+            saveDB(); closeModal(); renderParcels(document.getElementById('main-content'));
+        }
+
+        function openUpdateStatusModal(trackNo) {
+            const p = db.parcels.find(x => x.Tracking_Number === trackNo);
+            const statuses = ['Parcel Received','Sorting','In Transit','Arrived at Branch','Out for Delivery','Delivered','Delivery Failed','Returned'];
+            openModal('อัปเดตสถานะ: ' + trackNo, `
+                <form onsubmit="submitStatusUpdate(event, '${trackNo}')" class="space-y-3">
+                    <select id="upd-status" class="w-full px-3 py-2 border rounded-lg">${statuses.map(s => `<option value="${s}" ${p.Current_Status===s?'selected':''}>${s}</option>`).join('')}</select>
+                    <input type="text" id="upd-loc" value="ศูนย์คัดแยกและกระจายสินค้า" required class="w-full px-3 py-2 border rounded-lg">
+                    <input type="text" id="upd-note" value="อัปเดตสถานะการจัดส่ง" required class="w-full px-3 py-2 border rounded-lg">
+                    <button type="submit" class="w-full bg-emerald-600 text-white py-2.5 rounded-xl font-medium">บันทึกสถานะใหม่</button>
+                </form>
+            `);
+        }
+
+        function submitStatusUpdate(e, trackNo) {
+            e.preventDefault();
+            const p = db.parcels.find(x => x.Tracking_Number === trackNo);
+            p.Current_Status = document.getElementById('upd-status').value;
+            const evs = db.trackingEvents.filter(x => x.Tracking_Number === trackNo);
+            db.trackingEvents.push({
+                Tracking_Number: trackNo, Event_No: evs.length + 1, Status: p.Current_Status,
+                Location: document.getElementById('upd-loc').value, Note: document.getElementById('upd-note').value,
+                Event_Time: new Date().toISOString().slice(0, 16).replace('T', ' ')
+            });
+            saveDB(); closeModal(); navigateTo(currentPage);
+        }
+
+        function printReceipt(trackNo) {
+            const p = db.parcels.find(x => x.Tracking_Number === trackNo);
+            openModal('ใบรับฝากส่งพัสดุ', `
+                <div id="print-area" class="border-2 border-slate-800 p-5 rounded-xl space-y-3">
+                    <div class="flex justify-between border-b pb-2"><h2 class="font-bold text-lg">JIW SPAN LOGISTICS</h2><span class="font-mono font-bold">${p.Tracking_Number}</span></div>
+                    <p class="text-sm"><strong>ผู้รับ:</strong> ${p.Receiver_Name} (${p.Receiver_Phone})<br><strong>ที่อยู่:</strong> ${p.Receiver_Address}</p>
+                    <p class="text-sm font-semibold">เส้นทาง: ${p.Origin_Branch_ID} → ${p.Destination_Branch_ID} | น้ำหนัก: ${p.Weight} กก. | ค่าส่ง: ฿${p.Shipping_Cost}</p>
+                </div>
+                <button type="button" onclick="window.print()" class="mt-4 w-full bg-blue-900 text-white py-2 rounded-xl no-print">🖨️ พิมพ์ใบเสร็จ</button>
+            `);
+        }
+
+        function renderTrackingPage(container, query = 'TH20260001') {
+            const p = db.parcels.find(x => x.Tracking_Number === query.toUpperCase());
+            const events = p ? db.trackingEvents.filter(e => e.Tracking_Number === p.Tracking_Number).sort((a,b) => b.Event_No - a.Event_No) : [];
+            container.innerHTML = `
+                <div class="max-w-3xl mx-auto space-y-4">
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border flex gap-2">
+                        <input type="text" id="in-app-track" value="${query}" class="flex-1 px-4 py-2 border rounded-xl uppercase">
+                        <button type="button" onclick="renderTrackingPage(document.getElementById('main-content'), document.getElementById('in-app-track').value)" class="bg-blue-900 text-white px-6 py-2 rounded-xl">ค้นหา</button>
+                    </div>
+                    ${!p ? `<div class="bg-white p-6 rounded-2xl text-center text-rose-600">ไม่พบเลขพัสดุ ${query}</div>` : `
+                        <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-4">
+                            <div class="flex justify-between items-center border-b pb-3"><h2 class="text-xl font-bold text-blue-900">${p.Tracking_Number}</h2><span class="px-3 py-1 rounded-full text-xs font-bold ${STATUS_BADGES[p.Current_Status]}">${p.Current_Status}</span></div>
+                            <div class="space-y-3">
+                                ${events.map(ev => `<div class="border-l-4 border-blue-800 pl-3 py-1 bg-slate-50 rounded-r-lg"><p class="text-sm font-bold">Event #${ev.Event_No}: ${ev.Status} <span class="text-xs font-normal text-slate-400">(${ev.Event_Time})</span></p><p class="text-xs text-slate-600">${ev.Location} - ${ev.Note}</p></div>`).join('')}
+                            </div>
+                        </div>
+                    `}
+                </div>
+            `;
+        }
+
+        function renderEmployees(container) {
+            container.innerHTML = renderTableCard('ข้อมูลพนักงาน', ['รหัส', 'ชื่อ-นามสกุล', 'ตำแหน่ง', 'สาขา', 'เบอร์โทร'], db.employees.map(e => [e.Employee_ID, e.Name, e.Position, e.Branch_ID, e.Phone]), () => {
+                const name = prompt('ชื่อพนักงานใหม่:'); if (!name) return;
+                db.employees.push({ Employee_ID: 'EMP00'+(db.employees.length+1), Branch_ID: 'BR01', Name: name, Position: 'Staff', Phone: '089-999-9999' });
+                saveDB(); renderEmployees(container);
+            });
+        }
+
+        function renderDrivers(container) {
+            container.innerHTML = renderTableCard('ข้อมูลพนักงานขับรถ', ['รหัส', 'ชื่อคนขับ', 'ใบขับขี่', 'เบอร์โทร', 'สถานะ'], db.drivers.map(d => [d.Driver_ID, d.Name, d.License_Number, d.Phone, d.Driver_Status]), () => {
+                const name = prompt('ชื่อคนขับรถใหม่:'); if (!name) return;
+                db.drivers.push({ Driver_ID: 'DRV00'+(db.drivers.length+1), Name: name, Phone: '082-000-0000', License_Number: 'ท.2-99999', Driver_Status: 'Available' });
+                saveDB(); renderDrivers(container);
+            });
+        }
+
+        function renderVehicles(container) {
+            container.innerHTML = renderTableCard('ข้อมูลรถขนส่ง', ['รหัสรถ', 'ทะเบียนรถ', 'ประเภท', 'ยี่ห้อ', 'สถานะ'], db.vehicles.map(v => [v.Vehicle_ID, v.License_Plate, v.Vehicle_Type, v.Brand, v.Vehicle_Status]), () => {
+                const plate = prompt('เลขทะเบียนรถใหม่:'); if (!plate) return;
+                db.vehicles.push({ Vehicle_ID: 'VEH00'+(db.vehicles.length+1), License_Plate: plate, Vehicle_Type: 'รถกระบะตู้ทึบ', Brand: 'Isuzu', Capacity: 1000, Vehicle_Status: 'Available' });
+                saveDB(); renderVehicles(container);
+            });
+        }
+
+        function renderBranches(container) {
+            container.innerHTML = renderTableCard('ข้อมูลสาขา', ['รหัส', 'ชื่อสาขา', 'จังหวัด', 'ที่อยู่', 'เบอร์โทร'], db.branches.map(b => [b.Branch_ID, b.Branch_Name, b.Province, b.Address, b.Phone]), () => {
+                const name = prompt('ชื่อสาขาใหม่:'); if (!name) return;
+                db.branches.push({ Branch_ID: 'BR0'+(db.branches.length+1), Branch_Name: name, Province: 'ชลบุรี', Address: 'อ.เมือง', Phone: '038-111-222' });
+                saveDB(); renderBranches(container);
+            });
+        }
+
+        function renderDeliveries(container) {
+            container.innerHTML = `
+                <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-4">
+                    <h3 class="font-bold text-slate-800">รายการเที่ยวจัดส่งพัสดุ (Delivery Routes)</h3>
+                    ${db.routes.map(r => `
+                        <div class="border rounded-xl p-4">
+                            <div class="flex justify-between font-bold text-sm mb-2"><span>${r.Route_ID} (คนขับ: ${r.Driver_ID} | รถ: ${r.Vehicle_ID})</span><span class="text-blue-700">${r.Route_Status}</span></div>
+                            <div class="flex flex-wrap gap-2">
+                                ${r.Parcels.map(t => `<button type="button" onclick="openUpdateStatusModal('${t}')" class="text-xs bg-slate-100 hover:bg-amber-100 px-3 py-1.5 rounded-lg border">📦 ${t} (คลิกอัปเดตส่ง)</button>`).join('')}
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        function renderHistory(container) {
+            container.innerHTML = renderTableCard('ประวัติการติดตามทั้งหมด (Tracking Events)', ['Tracking No.', 'Event #', 'สถานะ', 'สถานที่', 'หมายเหตุ', 'เวลา'], [...db.trackingEvents].reverse().map(e => [e.Tracking_Number, e.Event_No, e.Status, e.Location, e.Note, e.Event_Time]));
+        }
+
+        function renderReports(container) {
+            const totalRev = db.parcels.reduce((s, p) => s + p.Shipping_Cost, 0);
+            container.innerHTML = `
+                <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-4">
+                    <div class="flex justify-between items-center">
+                        <div><h3 class="font-bold text-lg">รายงานสรุปผล</h3><p class="text-sm text-emerald-700 font-semibold">รายได้รวม: ฿${totalRev.toLocaleString()}</p></div>
+                        <button type="button" onclick="window.print()" class="bg-blue-900 text-white px-4 py-2 rounded-xl text-sm">🖨️ พิมพ์รายงาน</button>
+                    </div>
+                    <div id="print-area">
+                        <table class="w-full text-sm text-left border"><thead class="bg-slate-50 border-b"><tr><th class="p-3">สาขา</th><th class="p-3">จำนวนพัสดุ</th><th class="p-3">รายได้รวม</th></tr></thead>
+                        <tbody class="divide-y">${db.branches.map(b => {
+                            const bp = db.parcels.filter(p => p.Origin_Branch_ID === b.Branch_ID);
+                            return `<tr><td class="p-3">${b.Branch_Name}</td><td class="p-3">${bp.length} ชิ้น</td><td class="p-3">฿${bp.reduce((s,p)=>s+p.Shipping_Cost,0)}</td></tr>`;
+                        }).join('')}</tbody></table>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderUsers(container) {
+            container.innerHTML = renderTableCard('บัญชีผู้ใช้งานระบบ', ['User ID', 'Username', 'ชื่อ-นามสกุล', 'Role', 'Ref ID'], db.users.map(u => [u.User_ID, u.Username, u.Full_Name, u.Role, u.Ref_ID]));
+        }
+
+        function renderSettings(container) {
+            container.innerHTML = `
+                <div class="bg-white p-6 rounded-2xl shadow-sm border max-w-md space-y-4">
+                    <h3 class="font-bold">ตั้งค่าระบบ</h3>
+                    <button type="button" onclick="localStorage.removeItem('${STORAGE_KEY}'); location.reload();" class="bg-rose-600 text-white px-4 py-2 rounded-xl text-sm">รีเซ็ตข้อมูลกลับเป็นค่าเริ่มต้น</button>
+                </div>
+            `;
+        }
+
+        // Helpers
+        let currentAddAction = null;
+        function renderTableCard(title, headers, rows, addFn = null) {
+            currentAddAction = addFn;
+            return `
+                <div class="bg-white rounded-2xl shadow-sm border p-6">
+                    <div class="flex justify-between items-center mb-4"><h3 class="font-bold">${title}</h3>${addFn ? `<button type="button" onclick="currentAddAction()" class="bg-blue-900 text-white px-4 py-2 rounded-xl text-sm">+ เพิ่มข้อมูล</button>` : ''}</div>
+                    <div class="overflow-x-auto"><table class="w-full text-sm text-left"><thead class="bg-slate-50 border-b"><tr>${headers.map(h=>`<th class="p-3">${h}</th>`).join('')}</tr></thead><tbody class="divide-y">${rows.map(r=>`<tr>${r.map(c=>`<td class="p-3">${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+                </div>
+            `;
+        }
+
+        function openModal(title, html) {
+            document.getElementById('modal-title').innerText = title;
+            document.getElementById('modal-body').innerHTML = html;
+            document.getElementById('app-modal').classList.remove('hidden');
+        }
+
+        function closeModal() { document.getElementById('app-modal').classList.add('hidden'); }
+    </script>
+</body>
+</html>
